@@ -6,7 +6,7 @@ from pathlib import Path
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 import pygame  # noqa: E402
 
-from cue import Cue  # noqa: E402
+from cues.cue import Cue  # noqa: E402
 
 
 class AudioCue(Cue):
@@ -26,7 +26,12 @@ class AudioCue(Cue):
         self.volume = volume
         self.pan = pan
         self._sound: pygame.mixer.Sound | None = None
-        self._channel: pygame.mixer.Channel | None = None
+
+    @property
+    def is_running(self) -> bool:
+        # pygame knows how many channels are currently playing this sound,
+        # which stays correct when the audio finishes on its own.
+        return self._sound is not None and self._sound.get_num_channels() > 0
 
     def load(self) -> None:
         if not self.path.is_file():
@@ -39,11 +44,15 @@ class AudioCue(Cue):
     def start(self) -> None:
         if self._sound is None:
             raise RuntimeError(f"Cue '{self.name}' was started before load()")
-        self._channel = self._sound.play()
-        if self._channel is None:
+        channel = self._sound.play()
+        if channel is None:
             raise RuntimeError(f"No free audio channel to play cue '{self.name}'")
         left, right = self._pan_to_gains(self.pan)
-        self._channel.set_volume(left, right)
+        channel.set_volume(left, right)
+
+    def stop(self) -> None:
+        if self._sound is not None:
+            self._sound.stop()
 
     @staticmethod
     def _pan_to_gains(pan: float) -> tuple[float, float]:
@@ -51,8 +60,3 @@ class AudioCue(Cue):
         left = 1.0 if pan <= 0 else 1.0 - pan
         right = 1.0 if pan >= 0 else 1.0 + pan
         return left, right
-
-    def stop(self) -> None:
-        if self._channel is not None:
-            self._channel.stop()
-            self._channel = None

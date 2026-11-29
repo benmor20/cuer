@@ -2,7 +2,7 @@
 
 from typing import Iterable, Iterator
 
-from cue import Cue
+from src.cues.cue import Cue
 
 
 class CueList:

@@ -19,6 +19,17 @@ class Cue(ABC):
         during the show is as fast as possible. Default: nothing to prepare.
         """
 
+    @property
+    @abstractmethod
+    def is_running(self) -> bool:
+        """True while the cue is still doing its thing.
+
+        Cues that finish on their own (e.g. audio reaching its end) must
+        report False once they have finished, so derive this from the real
+        state of the underlying resource rather than a flag set in start().
+        Cues that complete instantly should simply return False.
+        """
+
     @abstractmethod
     def start(self) -> None:
         """Fire the cue."""
