@@ -6,7 +6,7 @@ from pathlib import Path
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 import pygame  # noqa: E402
 
-from cues.cue import Cue  # noqa: E402
+from src.cues.cue import Cue  # noqa: E402
 
 
 def _to_ms(seconds: float) -> int:

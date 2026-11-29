@@ -2,7 +2,7 @@
 
 from typing import Iterable
 
-from cues.cue import Cue
+from src.cues.cue import Cue
 
 
 class StopCue(Cue):

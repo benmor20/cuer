@@ -32,7 +32,11 @@ class Cue(ABC):
 
     @abstractmethod
     def start(self) -> None:
-        """Fire the cue."""
+        """Fire the cue.
+
+        Cues inside a MultiCue are started from a background thread, so
+        implementations should not assume they run on the main thread.
+        """
 
     def stop(self, fade: float = 0.0) -> None:
         """Stop the cue if it is still running. Default: nothing to stop.

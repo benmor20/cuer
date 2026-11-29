@@ -3,14 +3,16 @@
 from src.cues.audio_cue import AudioCue
 from controller import Controller
 from cue_list import CueList
+from src.cues.multi_cue import MultiCue
 from src.cues.stop_cue import StopCue
 
 
 def main():
-    bgm = AudioCue("Ambient BGM", "audio/top_tier/AmbientBGM.wav", volume=0.5, fade_in=5.0)
+    bgm = AudioCue("Ambient BGM", "audio/top_tier/AmbientBGM.wav", volume=0.5, fade_in=3.0)
     explosion = AudioCue("Explosion", "audio/top_tier/ExplosionSFX.mp3", volume=1., pan=-1.)
     stop_bgm = StopCue("Stop BGM", [bgm], fade_out=2.0)
-    cues = [bgm, explosion, stop_bgm]
+    full_explosion = MultiCue("Stop and Explode", [explosion, stop_bgm])
+    cues = [bgm, full_explosion]
     Controller(CueList(cues)).run()
 
 if __name__ == "__main__":
