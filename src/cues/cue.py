@@ -34,8 +34,12 @@ class Cue(ABC):
     def start(self) -> None:
         """Fire the cue."""
 
-    def stop(self) -> None:
-        """Stop the cue if it is still running. Default: nothing to stop."""
+    def stop(self, fade: float = 0.0) -> None:
+        """Stop the cue if it is still running. Default: nothing to stop.
+
+        fade: seconds to fade out over before stopping. Cue types that cannot
+        fade should ignore it and stop immediately.
+        """
 
     def __str__(self) -> str:
         return f"{type(self).__name__}: {self.name}"
