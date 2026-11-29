@@ -38,6 +38,10 @@ class CueList:
         self._standby += 1
         return cue
 
+    def skip(self) -> None:
+        """Move standby forward one cue without firing anything."""
+        self._standby = min(len(self._cues), self._standby + 1)
+
     def back(self) -> None:
         """Move standby back one cue. Does not stop anything that is playing."""
         self._standby = max(0, self._standby - 1)
