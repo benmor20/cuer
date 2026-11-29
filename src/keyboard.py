@@ -16,6 +16,7 @@ TAB = "\t"
 BACKSPACE = "\x7f"  # read_key() also reports the "\x08" that some terminals send as this
 UP, DOWN, LEFT, RIGHT = "up", "down", "left", "right"
 ARROW_KEYS = (UP, DOWN, LEFT, RIGHT)
+ENTER = "\x0D"
 
 
 def ctrl(letter: str) -> str:
@@ -98,15 +99,3 @@ def read_key() -> str:
     """Block until a key is pressed and return it ('' for special keys we ignore)."""
     key = _read_raw_key()
     return BACKSPACE if key == "\x08" else key
-
-
-if __name__ == "__main__":
-    print("Key tester: press keys to see what reaches the program. Ctrl-C to quit.")
-    print("A key that prints nothing is being grabbed by your terminal or IDE.")
-    try:
-        with key_capture():
-            while (pressed := read_key()) != ctrl("c"):
-                label = describe_key(pressed) if pressed else "(special key, ignored)"
-                print(f"{pressed!r:<8} {label}")
-    except KeyboardInterrupt:
-        pass

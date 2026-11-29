@@ -8,6 +8,7 @@ from src.cues.cue import Cue
 from src.keyboard import (
     ARROW_KEYS,
     BACKSPACE,
+    ENTER,
     LEFT,
     RIGHT,
     ctrl,
@@ -30,6 +31,7 @@ class Controls:
     skip: str = RIGHT  # advance past the standby cue without firing it
     back: str = LEFT  # move standby back one cue
     stop_all: str = BACKSPACE  # stop every cue immediately
+    stop_list: str = ENTER  # stop cues in list only
     quit: str = ctrl("q")
 
 
@@ -71,8 +73,8 @@ class Controller:
 
     def _build_bindings(self) -> dict[str, Callable[[], None]]:
         controls = self._controls
-        keys = [controls.go, controls.skip, controls.back, controls.stop_all, controls.quit]
-        actions = [self._go, self._skip, self._back, self._stop_all, self._quit]
+        keys = [controls.go, controls.skip, controls.back, controls.stop_all, controls.stop_list, controls.quit]
+        actions = [self._go, self._skip, self._back, self._stop_all, self._stop_list, self._quit]
 
         bindings: dict[str, Callable[[], None]] = {}
         for key, action in zip(keys, actions):
@@ -87,7 +89,7 @@ class Controller:
         for key, cue in self._key_cues.items():
             if key in bindings:
                 raise ValueError(f"Key '{describe_key(key)}' is used for both a control and a cue")
-            bindings[key] = cue.start
+            bindings[key] = lambda: self._handle_mapped_key(key)
 
         bindings.setdefault(ctrl("c"), self._quit)  # always keep a way out
         return bindings
@@ -125,9 +127,19 @@ class Controller:
         self._cue_list.back()
 
     def _stop_all(self) -> None:
-        self._cue_list.stop_all()
+        self._stop_list()
         for cue in self._key_cues.values():
             cue.stop()
+
+    def _stop_list(self) -> None:
+        self._cue_list.stop_all()
+
+    def _handle_mapped_key(self, key: str) -> None:
+        cue = self._key_cues[key]
+        if cue.is_running:
+            cue.stop()
+        else:
+            cue.start()
 
     def _quit(self) -> None:
         self._running = False
@@ -147,8 +159,8 @@ class Controller:
             for key, cue in self._key_cues.items():
                 print(f"   [{key}] {cue}")
         c = self._controls
-        labels = [describe_key(key) for key in (c.go, c.skip, c.back, c.stop_all, c.quit)]
+        labels = [describe_key(key) for key in (c.go, c.skip, c.back, c.stop_all, c.stop_list, c.quit)]
         print(
             f"[{labels[0]}] go   [{labels[1]}] skip   [{labels[2]}] back   "
-            f"[{labels[3]}] stop all   [{labels[4]}] quit"
+            f"[{labels[3]}] stop all   [{labels[4]}] stop list   [{labels[5]}] quit"
         )
