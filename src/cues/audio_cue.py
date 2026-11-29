@@ -46,7 +46,7 @@ class AudioCue(Cue):
         # which stays correct when the audio finishes on its own.
         return self._sound is not None and self._sound.get_num_channels() > 0
 
-    def load(self) -> None:
+    def _load(self) -> None:
         if not self.path.is_file():
             raise FileNotFoundError(f"Audio file not found for cue '{self.name}': {self.path}")
         if not pygame.mixer.get_init():

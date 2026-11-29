@@ -1,7 +1,7 @@
 """Text-based operator console for running a CueList."""
 
-from cue_list import CueList
-from keyboard import read_key
+from src.cue_list import CueList
+from src.keyboard import read_key
 
 CTRL_C = "\x03"
 
@@ -34,9 +34,7 @@ class Controller:
         self._print_status()
         try:
             while self._running:
-                key = read_key()
-                print(f"Detected key {key}")
-                action = self._bindings.get(key)
+                action = self._bindings.get(read_key())
                 if action is not None:
                     action()
                     self._print_status()

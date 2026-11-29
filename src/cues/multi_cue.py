@@ -3,10 +3,12 @@
 import sys
 import threading
 import time
-from dataclasses import dataclass
-from typing import Iterable
+from dataclasses import dataclass, replace
+from typing import Iterable, TypeVar
 
 from src.cues.cue import Cue
+
+_CueT = TypeVar("_CueT", bound=Cue)
 
 _POLL_INTERVAL = 0.01  # seconds between checks for "has the previous cue ended?"
 
@@ -25,7 +27,8 @@ class MultiCue(Cue):
     Use `add_cue` to build a timed sequence.
 
     Firing a MultiCue that is already running stops it (and its cues) first,
-    then starts it again from the top.
+    then starts it again from the top. To layer a second run on top of the
+    first instead, put `multi_cue.copy()` in the cue list.
     """
 
     def __init__(self, name: str, cues: Iterable[Cue] = ()) -> None:
@@ -56,7 +59,7 @@ class MultiCue(Cue):
         sequencing = self._thread is not None and self._thread.is_alive()
         return sequencing or any(step.cue.is_running for step in self._steps)
 
-    def load(self) -> None:
+    def _load(self) -> None:
         for step in self._steps:
             step.cue.load()
 
@@ -77,6 +80,17 @@ class MultiCue(Cue):
         for step in self._steps:
             if step.cue.is_running:
                 step.cue.stop(fade=fade)
+
+    def _copy_tree(self: _CueT, copies: "dict[Cue, Cue]") -> _CueT:
+        clone = super()._copy_tree(copies)
+        clone._steps = [replace(step, cue=step.cue._copy_tree(copies)) for step in self._steps]
+        clone._thread = None  # don't share running state with the original
+        clone._cancel = threading.Event()
+        return clone
+
+    def _retarget(self, copies: "dict[Cue, Cue]") -> None:
+        for step in self._steps:
+            step.cue._retarget(copies)
 
     def _run(self, cancel: threading.Event) -> None:
         """Worker thread: start each cue at its scheduled time."""

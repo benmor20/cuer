@@ -12,7 +12,7 @@ def main():
     explosion = AudioCue("Explosion", "audio/top_tier/ExplosionSFX.mp3", volume=1., pan=-1.)
     stop_bgm = StopCue("Stop BGM", [bgm], fade_out=2.0)
     full_explosion = MultiCue("Stop and Explode", [explosion, stop_bgm])
-    cues = [bgm, full_explosion]
+    cues = [bgm, full_explosion, full_explosion.copy()]
     Controller(CueList(cues)).run()
 
 if __name__ == "__main__":

@@ -26,3 +26,6 @@ class StopCue(Cue):
         for cue in self.targets:
             if cue.is_running:
                 cue.stop(fade=self.fade_out)
+
+    def _retarget(self, copies: "dict[Cue, Cue]") -> None:
+        self.targets = [copies.get(cue, cue) for cue in self.targets]
