@@ -28,6 +28,7 @@ class AudioCue(Cue):
         volume: float = 1.0,
         pan: float = 0.0,
         fade_in: float = 0.0,
+        loops: bool | int = False,  # False=1, True=-1, int=number of times
     ) -> None:
         super().__init__(name)
         if not -1.0 <= pan <= 1.0:
@@ -39,12 +40,19 @@ class AudioCue(Cue):
         self.pan = pan
         self.fade_in = fade_in
         self._sound: pygame.mixer.Sound | None = None
+        self.loops = loops
 
     @property
     def is_running(self) -> bool:
         # pygame knows how many channels are currently playing this sound,
         # which stays correct when the audio finishes on its own.
         return self._sound is not None and self._sound.get_num_channels() > 0
+
+    @property
+    def num_loops(self) -> int:
+        if isinstance(self.loops, bool):
+            return -1 if self.loops else 1
+        return self.loops
 
     def _load(self) -> None:
         if not self.path.is_file():
@@ -57,7 +65,7 @@ class AudioCue(Cue):
     def start(self) -> None:
         if self._sound is None:
             raise RuntimeError(f"Cue '{self.name}' was started before load()")
-        channel = self._sound.play(fade_ms=_to_ms(self.fade_in))
+        channel = self._sound.play(loops=self.num_loops, fade_ms=_to_ms(self.fade_in))
         if channel is None:
             raise RuntimeError(f"No free audio channel to play cue '{self.name}'")
         left, right = self._pan_to_gains(self.pan)
