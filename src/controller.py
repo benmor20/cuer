@@ -89,7 +89,7 @@ class Controller:
         for key, cue in self._key_cues.items():
             if key in bindings:
                 raise ValueError(f"Key '{describe_key(key)}' is used for both a control and a cue")
-            bindings[key] = lambda: self._handle_mapped_key(key)
+            bindings[key] = lambda k=key: self._handle_mapped_key(k)
 
         bindings.setdefault(ctrl("c"), self._quit)  # always keep a way out
         return bindings
