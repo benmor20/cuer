@@ -19,6 +19,7 @@ class AudioCue(Cue):
     volume:  0.0 (silent) to 1.0 (full).
     pan:     -1.0 (entirely left speaker) through 0.0 (center) to 1.0 (entirely right).
     fade_in: seconds to fade up from silence when the cue starts (0 = no fade).
+    loops:   number of times this audio plays. Alternatively, can be bool: False=once, True=infinite
     """
 
     def __init__(
@@ -28,7 +29,7 @@ class AudioCue(Cue):
         volume: float = 1.0,
         pan: float = 0.0,
         fade_in: float = 0.0,
-        loops: bool | int = False,  # False=1, True=-1, int=number of times
+        loops: bool | int = False,
     ) -> None:
         super().__init__(name)
         if not -1.0 <= pan <= 1.0:
@@ -49,10 +50,10 @@ class AudioCue(Cue):
         return self._sound is not None and self._sound.get_num_channels() > 0
 
     @property
-    def num_loops(self) -> int:
+    def _num_loops(self) -> int:
         if isinstance(self.loops, bool):
-            return -1 if self.loops else 1
-        return self.loops
+            return -1 if self.loops else 0
+        return self.loops - 1
 
     def _load(self) -> None:
         if not self.path.is_file():
@@ -65,7 +66,7 @@ class AudioCue(Cue):
     def start(self) -> None:
         if self._sound is None:
             raise RuntimeError(f"Cue '{self.name}' was started before load()")
-        channel = self._sound.play(loops=self.num_loops, fade_ms=_to_ms(self.fade_in))
+        channel = self._sound.play(loops=self._num_loops, fade_ms=_to_ms(self.fade_in))
         if channel is None:
             raise RuntimeError(f"No free audio channel to play cue '{self.name}'")
         left, right = self._pan_to_gains(self.pan)
