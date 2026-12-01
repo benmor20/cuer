@@ -6,6 +6,9 @@ levels of all 512 channels.
 
 If two effects want the same channel, the one started last wins (it takes that
 channel over; the earlier effect carries on with whatever channels it has left).
+
+Levels are floats from 0 (off) to 1 (full). The engine clamps every level it
+stores, so an effect may stray outside that range without upsetting anything.
 """
 
 import atexit
@@ -14,7 +17,8 @@ import threading
 import time
 
 from src.dmx.effects import Effect
-from src.dmx.output import MAX_LEVEL, UNIVERSE_SIZE, DmxOutput
+from src.dmx.levels import Level, clamp, to_byte
+from src.dmx.output import UNIVERSE_SIZE, DmxOutput
 
 
 class EffectRun:
@@ -52,7 +56,7 @@ class DmxEngine:
         self._output = output
         self._interval = 1.0 / refresh_rate
         self._blackout_on_stop = blackout_on_stop
-        self._levels = [0.0] * UNIVERSE_SIZE  # index 0 is channel 1
+        self._levels: list[Level] = [0.0] * UNIVERSE_SIZE  # index 0 is channel 1
         self._runs: list[EffectRun] = []
         self._owners: dict[int, EffectRun] = {}  # which run currently controls each channel
         self._lock = threading.Lock()
@@ -117,8 +121,8 @@ class DmxEngine:
             self._advance(run, run.started_at)  # apply the first step right away
             return run
 
-    def level(self, channel: int) -> float:
-        """The current level (0-255) of a channel."""
+    def level(self, channel: int) -> Level:
+        """The current level (0 to 1) of a channel."""
         with self._lock:
             return self._levels[channel - 1]
 
@@ -132,7 +136,7 @@ class DmxEngine:
         elapsed = now - run.started_at
         for channel, level in run.effect.levels_at(elapsed).items():
             if channel in run.channels:
-                self._levels[channel - 1] = level
+                self._levels[channel - 1] = clamp(level)
         if run.effect.is_finished(elapsed):
             self._end(run)
 
@@ -147,7 +151,7 @@ class DmxEngine:
         run.channels.clear()
 
     def _frame(self) -> bytes:
-        return bytes(max(0, min(MAX_LEVEL, round(level))) for level in self._levels)
+        return bytes(to_byte(level) for level in self._levels)
 
     # --- output thread ---------------------------------------------------
 
@@ -168,6 +172,7 @@ class DmxEngine:
             self._stop_event.wait(delay)
 
     def _send(self, frame: bytes) -> None:
+        print(frame[3])
         try:
             self._output.send(frame)
         except Exception as error:  # keep the show going; report each new problem once
