@@ -8,7 +8,7 @@ from typing import Iterable, TypeVar
 
 from src.cues.cue import Cue
 
-_CueT = TypeVar("_CueT", bound=Cue)
+_MultiCueT = TypeVar("_MultiCueT", bound="MultiCue")
 
 _POLL_INTERVAL = 0.01  # seconds between checks for "has the previous cue ended?"
 
@@ -81,7 +81,7 @@ class MultiCue(Cue):
             if step.cue.is_running:
                 step.cue.stop(fade=fade)
 
-    def _copy_tree(self: _CueT, copies: "dict[Cue, Cue]") -> _CueT:
+    def _copy_tree(self: _MultiCueT, copies: "dict[Cue, Cue]") -> _MultiCueT:
         clone = super()._copy_tree(copies)
         clone._steps = [replace(step, cue=step.cue._copy_tree(copies)) for step in self._steps]
         clone._thread = None  # don't share running state with the original

@@ -172,7 +172,6 @@ class DmxEngine:
             self._stop_event.wait(delay)
 
     def _send(self, frame: bytes) -> None:
-        print(frame[3])
         try:
             self._output.send(frame)
         except Exception as error:  # keep the show going; report each new problem once

@@ -5,7 +5,8 @@ from typing import Mapping
 from src.cues.lighting.lighting_cue import LightingCue
 from src.dmx.effects import Effect, Fade
 from src.dmx.engine import DmxEngine
-from src.dmx.output import MAX_LEVEL, UNIVERSE_SIZE
+from src.dmx.levels import MAX_BYTE, from_byte
+from src.dmx.output import UNIVERSE_SIZE
 
 
 class SetChannelsCue(LightingCue):
@@ -24,12 +25,13 @@ class SetChannelsCue(LightingCue):
         for channel, level in channels.items():
             if not 1 <= channel <= UNIVERSE_SIZE:
                 raise ValueError(f"DMX channel must be 1-{UNIVERSE_SIZE}, got {channel}")
-            if not 0 <= level <= MAX_LEVEL:
-                raise ValueError(f"Level for channel {channel} must be 0-{MAX_LEVEL}, got {level}")
+            if not 0 <= level <= MAX_BYTE:
+                raise ValueError(f"Level for channel {channel} must be 0-{MAX_BYTE}, got {level}")
         if fade < 0:
             raise ValueError(f"fade must be >= 0, got {fade}")
         self.channels = dict(channels)
         self.fade = fade
 
     def _create_effect(self) -> Effect:
-        return Fade(self.channels, self.fade)
+        targets = {channel: from_byte(level) for channel, level in self.channels.items()}
+        return Fade(targets, self.fade)

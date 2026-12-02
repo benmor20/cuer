@@ -3,7 +3,6 @@
 from abc import ABC, abstractmethod
 
 UNIVERSE_SIZE = 512  # channels in one DMX universe
-MAX_LEVEL = 255
 
 
 class DmxOutput(ABC):
