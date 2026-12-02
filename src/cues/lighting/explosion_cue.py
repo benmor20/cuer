@@ -11,11 +11,12 @@ multiplied by a Pulse or Waver, or a Flash for the on/off orange light.
 Everything you might want to adjust is in the tuning section just below.
 Times are seconds from the start of the sound. Levels are 0-1 (0 off, 1 full).
 """
+from typing import Literal
 
 from src.cues.lighting.lighting_cue import LightingCue
-from src.dmx.combine import MULTIPLY, CombinationEffect
+from src.dmx.combine import MULTIPLY, CombinationEffect, ADD
 from src.dmx.effects import START, Effect, Keyframe, Keyframes
-from src.dmx.patterns import Flash, Pulse, Waver
+from src.dmx.patterns import Flash, Pulse, Waver, RandomFlicker
 
 # --- Channels -------------------------------------------------------------------------------
 RED_FIRE = 1  # dimmable red: the fire. Pops with every rumble, then fades with the sound
@@ -61,9 +62,11 @@ ORANGE_MIN_STRENGTH = 0.4  # only swells at least this strong get an orange flas
 # --- Room lights ----------------------------------------------------------------------------
 ROOM_FLASH_HOLD = 0.12  # full brightness for this long at the blast...
 ROOM_BLACKOUT = 0.05  # ...then cut to black over this long
+ROOM_BLACKOUT_AT = ROOM_FLASH_HOLD + ROOM_BLACKOUT
 RESTORE_ROOM_LIGHTS = True  # False: stay dark afterwards, for the next cue to deal with
-ROOM_RESTORE_AT = 10.5  # when the room lights start coming back (the sound is gone by ~11 s)
-ROOM_RESTORE_FADE = 3.0  # how long they take to return to where they were
+ROOM_START_RESTORE_AT = 6.
+ROOM_RESTORE_FADE = 2.  # how long they take to return to where they were
+ROOM_FULL_RESTORE_AT = ROOM_START_RESTORE_AT + ROOM_RESTORE_FADE
 
 
 def _orange_spans() -> list[tuple[float, float]]:
@@ -74,23 +77,20 @@ def _orange_spans() -> list[tuple[float, float]]:
     return spans
 
 
-def _room_keyframes() -> list[Keyframe]:
-    # Flash, then black. Afterwards the room lights return to wherever they were (START).
-    keyframes: list[Keyframe] = [
-        (0.0, 1.0),
-        (ROOM_FLASH_HOLD, 1.0),
-        (ROOM_FLASH_HOLD + ROOM_BLACKOUT, 0.0),
-    ]
-    if RESTORE_ROOM_LIGHTS:
-        keyframes += [(ROOM_RESTORE_AT, 0.0), (ROOM_RESTORE_AT + ROOM_RESTORE_FADE, START)]
-    return keyframes
+def _flash_hold_flicker_to_return(channel: int, flash_end: float, flash_fade: float, start_restore: float, full_restore_at: float, mean_flicker: float, stdev_flicker: float, flicker_off_level: float, restore_start_level: float, restore_end_level: float) -> Effect:
+    flash_then_return = Keyframes({channel: [(0., 1.), (flash_end, 1.), (flash_end + flash_fade, 0.), (full_restore_at, 0.), (full_restore_at, START)]})
+    flicker_scale = Keyframes({channel: [(0., 0.), (start_restore, 0.), (start_restore, restore_start_level), (full_restore_at, restore_end_level), (full_restore_at, 0.)]})
+    flicker = RandomFlicker([channel], on_mean=mean_flicker, on_stdev=stdev_flicker, off_level=flicker_off_level)
+    scaled_flicker = CombinationEffect([flicker, flicker_scale], MULTIPLY, finish_with=[flicker_scale])
+    return CombinationEffect([flash_then_return, scaled_flicker], ADD)
 
 
 def _build_effect() -> Effect:
     fire_fade = Keyframes({RED_FIRE: FIRE_FADE})
     embers_fade = Keyframes({RED_EMBERS: EMBERS_FADE})
-    orange = Flash([ORANGE], _orange_spans())
-    room = Keyframes({ROOM: _room_keyframes()})
+    # orange = Flash([ORANGE], _orange_spans())
+    orange = _flash_hold_flicker_to_return(ORANGE, 0.6, 0., 1., ROOM_START_RESTORE_AT - 1.5, 0.3, 0.08, 0., 1., 1.)
+    room = _flash_hold_flicker_to_return(ROOM, ROOM_FLASH_HOLD, ROOM_BLACKOUT, ROOM_START_RESTORE_AT, ROOM_FULL_RESTORE_AT, 0.1, 0.03, 0.3, 0., START)
     return CombinationEffect(
         [
             fire_fade,
