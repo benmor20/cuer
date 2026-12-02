@@ -6,6 +6,7 @@ switches channels hard on and off, which suits lights that can't dim.
 """
 
 import math
+import random
 from typing import Iterable, Mapping, Sequence
 
 from src.dmx.effects import Effect, Keyframes
@@ -124,3 +125,77 @@ class Flash(Keyframes):
         for start, end in merged:
             points += [(start, 0.0), (start, 1.0), (end, 1.0), (end, 0.0)]
         super().__init__({channel: points for channel in channels})
+
+class Flicker(Effect):
+    """Indefinitely flicker the lights between two values
+
+    channels: the channels it applies to
+    time_on: how long the lights stay on
+    time_off: how long the lights stay off
+    on_level: the level the lights should be when on
+    off_level: the level the lights should be when off
+    start_on: whether the lights should be on when this effect first starts
+    """
+    def __init__(self, channels: Iterable[int], time_on: float, time_off: float, on_level: Level = 1., off_level: Level = 0., start_on: bool = True):
+        self._channels = frozenset(channels)
+        self._start_on = start_on
+        self._cycle_time = time_on + time_off
+        self._switch_time = time_on if start_on else time_off
+        self._on_level = on_level
+        self._off_level = off_level
+
+    @property
+    def channels(self) -> frozenset[int]:
+        return self._channels
+
+    def levels_at(self, elapsed: float) -> Mapping[int, Level]:
+        time_through_cycle = elapsed % self._cycle_time
+        is_on = (time_through_cycle < self._switch_time) == self._start_on
+        level = self._on_level if is_on else self._off_level
+        return {channel: level for channel in self.channels}
+
+    def is_finished(self, elapsed: float) -> bool:
+        return False
+
+
+class RandomFlicker(Effect):
+    """Indefinitely flicker the lights between two values
+
+    channels: the channels it applies to
+    on_mean: average amount of time lights stay on
+    on_stdev: standard deviation in length of time lights stay on
+    off_mean: average amount of time lights stay on
+    off_stdev: standard deviation in length of time lights stay on
+    on_level: the level the lights should be when on
+    off_level: the level the lights should be when off
+    start_on: whether the lights should be on when this effect first starts
+    """
+    def __init__(self, channels: Iterable[int], on_mean: float, on_stdev: float, off_mean: float | None = None, off_stdev: float | None = None, on_level: Level = 1., off_level: Level = 0., start_on: bool = True):
+        self._channels = frozenset(channels)
+        self._on_mean = on_mean
+        self._on_stdev = on_stdev
+        self._off_mean = off_mean or on_mean
+        self._off_stdev = off_stdev or on_stdev
+        self._on_level = on_level
+        self._off_level = off_level
+        self._is_on = start_on
+        self._switch_time = self._generate_interval(self._is_on)
+
+    @property
+    def channels(self) -> frozenset[int]:
+        return self._channels
+
+    def levels_at(self, elapsed: float) -> Mapping[int, Level]:
+        if elapsed > self._switch_time:
+            self._is_on = not self._is_on
+            self._switch_time = elapsed + self._generate_interval(self._is_on)
+        level = self._on_level if self._is_on else self._off_level
+        return {channel: level for channel in self.channels}
+
+    def is_finished(self, elapsed: float) -> bool:
+        return False
+
+    def _generate_interval(self, for_on: bool) -> float:
+        mu = self._on_mean if for_on else self._off_mean
+        sigma = self._on_stdev if for_on else self._off_stdev
+        return max(0., random.gauss(mu, sigma))
