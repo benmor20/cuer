@@ -3,7 +3,7 @@
 from abc import abstractmethod
 
 from src.cues.cue import Cue
-from src.dmx.effects import Effect
+from src.dmx.effects.effects import Effect
 from src.dmx.engine import DmxEngine, EffectRun
 
 

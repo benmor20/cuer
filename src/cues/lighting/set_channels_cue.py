@@ -3,7 +3,7 @@
 from typing import Mapping
 
 from src.cues.lighting.lighting_cue import LightingCue
-from src.dmx.effects import Effect, Fade
+from src.dmx.effects.effects import Effect, Fade
 from src.dmx.engine import DmxEngine
 from src.dmx.levels import MAX_BYTE, from_byte
 from src.dmx.output import UNIVERSE_SIZE

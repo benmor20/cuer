@@ -14,6 +14,10 @@ _SEND_DMX_LABEL = 6  # "Output Only Send DMX Packet Request"
 _DMX_START_CODE = 0x00
 
 
+class DmxConnectionError(RuntimeError):
+    pass
+
+
 class EnttecProOutput(DmxOutput):
     """port: the interface's serial port, e.g. "COM3", "/dev/ttyUSB0" or "/dev/tty.usbserial-XXXX".
 
@@ -29,7 +33,7 @@ class EnttecProOutput(DmxOutput):
             # The interface is a USB device, so the baud rate is ignored; pyserial just needs one.
             self._serial = serial.Serial(self.port, baudrate=57600, write_timeout=1.0)
         except serial.SerialException as error:
-            raise RuntimeError(
+            raise DmxConnectionError(
                 f"Could not open the DMX interface on {self.port}: {error}"
             ) from error
 

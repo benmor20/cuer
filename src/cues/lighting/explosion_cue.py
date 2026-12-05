@@ -11,12 +11,11 @@ multiplied by a Pulse or Waver, or a Flash for the on/off orange light.
 Everything you might want to adjust is in the tuning section just below.
 Times are seconds from the start of the sound. Levels are 0-1 (0 off, 1 full).
 """
-from typing import Literal
 
 from src.cues.lighting.lighting_cue import LightingCue
-from src.dmx.combine import MULTIPLY, CombinationEffect, ADD
-from src.dmx.effects import START, Effect, Keyframe, Keyframes
-from src.dmx.patterns import Flash, Pulse, Waver, RandomFlicker
+from src.dmx.effects.combine import MULTIPLY, CombinationEffect, ADD
+from src.dmx.effects.effects import START, Effect, Keyframes
+from src.dmx.effects.patterns import Pulse, Waver, RandomFlicker
 
 # --- Channels -------------------------------------------------------------------------------
 RED_FIRE = 1  # dimmable red: the fire. Pops with every rumble, then fades with the sound
@@ -87,21 +86,22 @@ def _flash_hold_flicker_to_return(channel: int, flash_end: float, flash_fade: fl
 
 def _build_effect() -> Effect:
     fire_fade = Keyframes({RED_FIRE: FIRE_FADE})
-    embers_fade = Keyframes({RED_EMBERS: EMBERS_FADE})
+    # embers = Keyframes({RED_EMBERS: EMBERS_FADE})
     # orange = Flash([ORANGE], _orange_spans())
     orange = _flash_hold_flicker_to_return(ORANGE, 0.6, 0., 1., ROOM_START_RESTORE_AT - 1.5, 0.3, 0.08, 0., 1., 1.)
+    embers = _flash_hold_flicker_to_return(RED_EMBERS, 0.6, 0., 1., ROOM_START_RESTORE_AT - 1.5, 0.3, 0.08, 0., 1., 1.)
     room = _flash_hold_flicker_to_return(ROOM, ROOM_FLASH_HOLD, ROOM_BLACKOUT, ROOM_START_RESTORE_AT, ROOM_FULL_RESTORE_AT, 0.1, 0.03, 0.3, 0., START)
     return CombinationEffect(
         [
             fire_fade,
             Pulse([RED_FIRE], HITS, decay=PULSE_DECAY, depth=PULSE_DEPTH, lead=LEAD),
-            embers_fade,
+            embers,
             Waver([RED_EMBERS], depth=EMBER_FLICKER),
             orange,
             room,
         ],
         MULTIPLY,  # each channel is its fade times its pulse/waver (or just the one effect on it)
-        finish_with=[fire_fade, embers_fade, orange, room],  # the waver never ends by itself
+        finish_with=[fire_fade, embers, orange, room],  # the waver never ends by itself
     )
 
 

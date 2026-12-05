@@ -16,7 +16,7 @@ import sys
 import threading
 import time
 
-from src.dmx.effects import Effect
+from src.dmx.effects.effects import Effect
 from src.dmx.levels import Level, clamp, to_byte
 from src.dmx.output import UNIVERSE_SIZE, DmxOutput
 

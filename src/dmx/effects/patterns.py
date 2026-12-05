@@ -9,7 +9,7 @@ import math
 import random
 from typing import Iterable, Mapping, Sequence
 
-from src.dmx.effects import Effect, Keyframes
+from src.dmx.effects.effects import Effect, Keyframes
 from src.dmx.levels import Level
 
 _DECAYS_TO_SILENCE = 5  # a pop has all but vanished this many decay times after it starts

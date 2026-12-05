@@ -3,7 +3,7 @@
 import math
 from typing import Callable, Mapping, Sequence
 
-from src.dmx.effects import Effect
+from src.dmx.effects.effects import Effect
 from src.dmx.levels import Level
 
 Combiner = Callable[[int, list[Level | None]], Level]
